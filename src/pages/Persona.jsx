@@ -66,7 +66,7 @@ export default function Persona() {
 
   return (
     <div className="relative z-10 w-full animate-fade-in pt-12 pb-24 px-6">
-      <section className="min-h-[55vh] flex flex-col justify-center relative mb-24 max-w-4xl mx-auto">
+      <section className="min-h-[55vh] flex flex-col justify-center relative mb-24 max-w-6xl mx-auto">
         <div className="z-10">
           <span className="chapter-tag">PERSONA · YADNYESH MANOJ PATIL</span>
           <h1 className="font-display-xl text-4xl md:text-7xl mb-6 font-bold leading-tight">
@@ -101,7 +101,7 @@ export default function Persona() {
         </div>
       </section>
 
-      <section className="mb-28 relative max-w-4xl mx-auto">
+      <section className="mb-28 relative max-w-6xl mx-auto">
         <div className="absolute -left-20 top-20 w-48 h-48 bg-cyber-purple/10 rounded-full blur-[100px] pointer-events-none" />
 
         <Reveal3D>
@@ -165,7 +165,7 @@ export default function Persona() {
         </Reveal3D>
       </section>
 
-      <section className="mb-28 max-w-4xl mx-auto">
+      <section className="mb-28 max-w-6xl mx-auto">
         <Reveal3D>
           <h2 className="font-headline-lg text-2xl md:text-4xl mb-12 flex items-center gap-4 font-bold">
             <span className="w-8 h-1 bg-electric-blue block" />
@@ -195,7 +195,7 @@ export default function Persona() {
         </div>
       </section>
 
-      <section className="mb-28 py-16 relative flex justify-center max-w-4xl mx-auto">
+      <section className="mb-28 py-16 relative flex justify-center max-w-6xl mx-auto">
         <div className="absolute inset-0 bg-electric-blue/5 blur-[120px] rounded-full w-1/2 h-1/2 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
 
         <Reveal3D className="w-full">
@@ -213,7 +213,7 @@ export default function Persona() {
         </Reveal3D>
       </section>
 
-      <section className="mb-12 max-w-4xl mx-auto">
+      <section className="mb-12 max-w-6xl mx-auto">
         <Reveal3D>
           <h2 className="font-headline-lg text-2xl md:text-4xl mb-12 flex items-center gap-4 font-bold">
             <span className="w-8 h-1 bg-electric-blue block" />

@@ -6,21 +6,21 @@ import ErrorBoundary from './ErrorBoundary';
 import { audioEngine } from '../audio/audioEngine';
 
 const DARK_PALETTES = {
-  '/': { primary: '#59d9ff', secondary: '#73e295', star: '#7ce2ff', corePos: [-3.4, 0.3, -5.8] },
-  '/projects': { primary: '#73e295', secondary: '#59d9ff', star: '#8ff0b0', corePos: [3.2, 0.5, -5.5] },
-  '/skills': { primary: '#9a7bff', secondary: '#59d9ff', star: '#b59dff', corePos: [-3.0, -0.2, -6.0] },
-  '/credentials': { primary: '#ff9a42', secondary: '#73e295', star: '#ffb770', corePos: [3.1, 0.2, -5.6] },
-  '/about': { primary: '#59d9ff', secondary: '#9a7bff', star: '#7ce2ff', corePos: [-2.8, 0.6, -5.4] },
-  '/kiro': { primary: '#59d9ff', secondary: '#ff9a42', star: '#7ce2ff', corePos: [0, 0.4, -5.2] },
+  '/': { primary: '#59d9ff', secondary: '#73e295', star: '#7ce2ff', corePos: [-5.6, -1.3, -9.2] },
+  '/projects': { primary: '#73e295', secondary: '#59d9ff', star: '#8ff0b0', corePos: [5.4, 1.2, -9.0] },
+  '/skills': { primary: '#9a7bff', secondary: '#59d9ff', star: '#b59dff', corePos: [-5.4, 0.8, -9.2] },
+  '/credentials': { primary: '#ff9a42', secondary: '#73e295', star: '#ffb770', corePos: [5.2, 0.9, -9.0] },
+  '/about': { primary: '#59d9ff', secondary: '#9a7bff', star: '#7ce2ff', corePos: [-5.2, 1.1, -9.0] },
+  '/kiro': { primary: '#59d9ff', secondary: '#ff9a42', star: '#7ce2ff', corePos: [5.2, 1.2, -9.0] },
 };
 
 const LIGHT_PALETTES = {
-  '/': { primary: '#0284c7', secondary: '#059669', star: '#0369a1', corePos: [-3.4, 0.3, -5.8] },
-  '/projects': { primary: '#059669', secondary: '#0284c7', star: '#047857', corePos: [3.2, 0.5, -5.5] },
-  '/skills': { primary: '#6d28d9', secondary: '#0284c7', star: '#5b21b6', corePos: [-3.0, -0.2, -6.0] },
-  '/credentials': { primary: '#d97706', secondary: '#059669', star: '#b45309', corePos: [3.1, 0.2, -5.6] },
-  '/about': { primary: '#0284c7', secondary: '#6d28d9', star: '#0369a1', corePos: [-2.8, 0.6, -5.4] },
-  '/kiro': { primary: '#0284c7', secondary: '#d97706', star: '#0369a1', corePos: [0, 0.4, -5.2] },
+  '/': { primary: '#0284c7', secondary: '#059669', star: '#0369a1', corePos: [-5.6, -1.3, -9.2] },
+  '/projects': { primary: '#059669', secondary: '#0284c7', star: '#047857', corePos: [5.4, 1.2, -9.0] },
+  '/skills': { primary: '#6d28d9', secondary: '#0284c7', star: '#5b21b6', corePos: [-5.4, 0.8, -9.2] },
+  '/credentials': { primary: '#d97706', secondary: '#059669', star: '#b45309', corePos: [5.2, 0.9, -9.0] },
+  '/about': { primary: '#0284c7', secondary: '#6d28d9', star: '#0369a1', corePos: [-5.2, 1.1, -9.0] },
+  '/kiro': { primary: '#0284c7', secondary: '#d97706', star: '#0369a1', corePos: [5.2, 1.2, -9.0] },
 };
 
 function CosmicStarfield({ shared, reducedMotion }) {
@@ -171,8 +171,8 @@ function JourneyOrb({ shared, reducedMotion }) {
     const { scroll, targetCorePos, primaryColor, secondaryColor, isLight } = shared.current;
 
     if (groupRef.current) {
-      const scrollSwingX = Math.sin(scroll * Math.PI * 2.2) * 2.1;
-      const scrollSwingY = Math.cos(scroll * Math.PI * 1.5) * 0.7;
+      const scrollSwingX = Math.sin(scroll * Math.PI * 2.0) * 1.1;
+      const scrollSwingY = Math.cos(scroll * Math.PI * 1.5) * 0.55;
 
       groupRef.current.position.x = MathUtils.lerp(
         groupRef.current.position.x,
@@ -200,22 +200,22 @@ function JourneyOrb({ shared, reducedMotion }) {
       innerRef.current.rotation.x += delta * spin * 0.55;
       innerRef.current.material.color.lerp(primaryColor, 0.08);
       innerRef.current.material.emissive.lerp(primaryColor, 0.08);
-      innerRef.current.material.emissiveIntensity = (isLight ? 0.35 : 0.55) + audio.overall * 1.1;
-      innerRef.current.material.opacity = isLight ? 0.65 : 0.78;
+      innerRef.current.material.emissiveIntensity = (isLight ? 0.28 : 0.5) + audio.overall * 1.0;
+      innerRef.current.material.opacity = isLight ? 0.36 : 0.56;
     }
 
     if (ring1Ref.current) {
       ring1Ref.current.rotation.z += delta * (reducedMotion ? 0.1 : 0.45 + audio.bass * 0.9);
       ring1Ref.current.rotation.x = Math.PI / 2.6 + Math.sin(t * 0.5) * 0.25;
       ring1Ref.current.material.color.lerp(primaryColor, 0.08);
-      ring1Ref.current.material.opacity = isLight ? 0.48 : 0.65;
+      ring1Ref.current.material.opacity = isLight ? 0.28 : 0.46;
     }
 
     if (ring2Ref.current) {
       ring2Ref.current.rotation.z -= delta * (reducedMotion ? 0.08 : 0.35 + audio.high * 1.1);
       ring2Ref.current.rotation.y = Math.cos(t * 0.4) * 0.45;
       ring2Ref.current.material.color.lerp(secondaryColor, 0.08);
-      ring2Ref.current.material.opacity = isLight ? 0.42 : 0.5;
+      ring2Ref.current.material.opacity = isLight ? 0.24 : 0.38;
     }
 
     if (shardsRef.current) {

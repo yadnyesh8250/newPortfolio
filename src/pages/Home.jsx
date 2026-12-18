@@ -29,16 +29,16 @@ import Reveal3D from '../components/Reveal3D';
 const DeveloperAvatar3D = lazy(() => import('../components/DeveloperAvatar3D'));
 
 const techOrbit = [
-  { name: 'React', icon: Braces, angle: -92, radius: 272, color: 'blue' },
-  { name: 'Node.js', icon: Cpu, angle: -52, radius: 287, color: 'green' },
-  { name: 'JavaScript', label: 'JS', angle: -18, radius: 332, color: 'yellow' },
-  { name: 'MongoDB', label: 'DB', angle: 22, radius: 330, color: 'green' },
-  { name: 'Git', icon: GitBranch, angle: 56, radius: 312, color: 'orange' },
-  { name: 'Express.js', icon: Zap, angle: 90, radius: 285, color: 'green' },
-  { name: 'Tailwind', icon: Sparkles, angle: 124, radius: 300, color: 'blue' },
-  { name: 'REST APIs', icon: Braces, angle: 160, radius: 332, color: 'blue' },
-  { name: 'HTML/CSS', label: '</>', angle: 198, radius: 330, color: 'blue' },
-  { name: 'Three.js', icon: Code2, angle: 232, radius: 305, color: 'violet' },
+  { name: 'React', icon: Braces, angle: -92, radius: 195, color: 'blue' },
+  { name: 'Node.js', icon: Cpu, angle: -52, radius: 215, color: 'green' },
+  { name: 'JavaScript', label: 'JS', angle: -18, radius: 245, color: 'yellow' },
+  { name: 'MongoDB', label: 'DB', angle: 22, radius: 240, color: 'green' },
+  { name: 'Git', icon: GitBranch, angle: 56, radius: 220, color: 'orange' },
+  { name: 'Express.js', icon: Zap, angle: 90, radius: 200, color: 'green' },
+  { name: 'Tailwind', icon: Sparkles, angle: 124, radius: 218, color: 'blue' },
+  { name: 'REST APIs', icon: Braces, angle: 160, radius: 245, color: 'blue' },
+  { name: 'HTML/CSS', label: '</>', angle: 198, radius: 238, color: 'blue' },
+  { name: 'Three.js', icon: Code2, angle: 232, radius: 212, color: 'violet' },
 ];
 
 const values = [
