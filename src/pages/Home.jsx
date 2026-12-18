@@ -1,5 +1,7 @@
 import { lazy, Suspense } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import {
+  ArrowDown,
   ArrowRight,
   BrainCircuit,
   Braces,
@@ -11,7 +13,7 @@ import {
   FlaskConical,
   GitBranch,
   GraduationCap,
-  Link,
+  Link as LinkIcon,
   Mail,
   MapPin,
   PackageCheck,
@@ -21,6 +23,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { projects } from '../data/projects';
+import Card3D from '../components/Card3D';
+import Reveal3D from '../components/Reveal3D';
 
 const DeveloperAvatar3D = lazy(() => import('../components/DeveloperAvatar3D'));
 
@@ -34,25 +38,25 @@ const techOrbit = [
   { name: 'Tailwind', icon: Sparkles, angle: 124, radius: 300, color: 'blue' },
   { name: 'REST APIs', icon: Braces, angle: 160, radius: 332, color: 'blue' },
   { name: 'HTML/CSS', label: '</>', angle: 198, radius: 330, color: 'blue' },
-  { name: 'VS Code', icon: Code2, angle: 232, radius: 305, color: 'violet' },
+  { name: 'Three.js', icon: Code2, angle: 232, radius: 305, color: 'violet' },
 ];
 
 const values = [
   {
     title: 'Growth',
-    text: 'Passionate about continuously learning modern technologies and improving development skills.',
+    text: 'Passionate about continuously learning modern technologies, AI systems, and compiler internals.',
     icon: Rocket,
     tone: 'violet',
   },
   {
     title: 'Focus',
-    text: 'Focused on building scalable, responsive, and user-friendly web applications.',
+    text: 'Focused on building scalable, spatial, responsive, and user-friendly full-stack web applications.',
     icon: Search,
     tone: 'cyan',
   },
   {
     title: 'Craft',
-    text: 'Dedicated to writing clean code and creating high-quality digital experiences.',
+    text: 'Dedicated to writing clean code and engineering interactive 3D digital experiences.',
     icon: Code2,
     tone: 'amber',
   },
@@ -68,12 +72,20 @@ const workflow = [
   { label: 'Deploy', icon: GraduationCap },
 ];
 
-function SectionHeader({ eyebrow, title }) {
+const TONE_GLOW = {
+  emerald: 'rgba(115, 226, 149, 0.24)',
+  cyan: 'rgba(89, 217, 255, 0.26)',
+  amber: 'rgba(255, 154, 66, 0.24)',
+  violet: 'rgba(154, 123, 255, 0.26)',
+};
+
+function SectionHeader({ eyebrow, title, chapter }) {
   return (
-    <div className="section-heading">
+    <Reveal3D className="section-heading">
+      {chapter && <span className="chapter-tag">{chapter}</span>}
       <p>{eyebrow}</p>
       <h2>{title}</h2>
-    </div>
+    </Reveal3D>
   );
 }
 
@@ -116,7 +128,8 @@ export default function Home() {
 
         <div className="hero-stage">
           <div className="hero-copy">
-            <p className="hello">Hello! I'm</p>
+            <span className="chapter-tag hero-badge">CHAPTER 01 · INTERACTIVE 3D JOURNEY</span>
+            <p className="hello">Hello! I&apos;m</p>
 
             <h1>Yadnyesh Patil</h1>
 
@@ -124,7 +137,7 @@ export default function Home() {
               A passionate <span>Full-Stack</span> Developer
             </p>
 
-            <p className="role">Software Developer</p>
+            <p className="role">Software Developer · AI &amp; 3D Web Systems</p>
 
             <div className="hero-loader" aria-hidden="true">
               <i />
@@ -134,20 +147,20 @@ export default function Home() {
             </div>
 
             <p className="hero-description">
-              Building scalable and modern web applications with clean UI,
-              efficient backend systems, and responsive user experiences.
+              Building scalable and modern web applications with spatial 3D UI,
+              compiler-grade engineering, efficient backends, and responsive experiences.
             </p>
 
             <div className="hero-actions">
               <a className="pill-action lounge" href="#projects">
                 <Rocket size={17} />
-                Projects
+                Explore Journey
               </a>
 
-              <a className="pill-action resume" href="/credentials">
+              <RouterLink className="pill-action resume" to="/credentials">
                 <FileText size={17} />
-                Resume
-              </a>
+                Credentials
+              </RouterLink>
 
               <a
                 className="pill-action source"
@@ -165,232 +178,300 @@ export default function Home() {
             <DeveloperAvatar3D />
           </Suspense>
         </div>
-      </section>
 
-      <section className="clone-section projects-section" id="projects">
-        <SectionHeader eyebrow="Featured Work" title="Projects" />
-
-        <div className="project-grid">
-          {projects.map((project) => (
-            <article
-              className={`project-card ${project.tone}`}
-              key={project.title}
-            >
-              <span className="card-rule" />
-
-              <h3>{project.title}</h3>
-
-              <p>{project.description}</p>
-
-              <div className="chip-row">
-                {project.tags.map((tag) => (
-                  <Chip key={tag} tone={project.tone}>
-                    {tag}
-                  </Chip>
-                ))}
-              </div>
-
-              <div className="project-card-actions">
-                <a
-                  href={project.code}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="project-action-link"
-                  title="View Source Code"
-                >
-                  <GitBranch size={13} />
-                  Code
-                </a>
-                {project.live ? (
-                  <a
-                    href={project.live}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="project-action-link live"
-                    title="Open Live Application"
-                  >
-                    <ExternalLink size={13} />
-                    Live Demo
-                  </a>
-                ) : null}
-              </div>
-            </article>
-          ))}
-        </div>
-
-        <a className="center-link" href="/projects">
-          View All Projects <ArrowRight size={16} />
+        <a className="hero-scroll-cue" href="#projects">
+          <span>Scroll to dive deeper</span>
+          <ArrowDown size={14} />
         </a>
       </section>
 
+      <section className="clone-section projects-section" id="projects">
+        <SectionHeader
+          chapter="CHAPTER 02 · SYSTEMS & BUILDS"
+          eyebrow="Featured Work"
+          title="Projects"
+        />
+
+        <div className="project-grid">
+          {projects.map((project, idx) => (
+            <Reveal3D key={project.title} delay={idx * 75}>
+              <Card3D
+                glowColor={TONE_GLOW[project.tone] || TONE_GLOW.cyan}
+                className={`project-card ${project.tone}`}
+              >
+                <span className="card-rule" />
+
+                <h3>{project.title}</h3>
+
+                <p>{project.description}</p>
+
+                <div className="chip-row">
+                  {project.tags.map((tag) => (
+                    <Chip key={tag} tone={project.tone}>
+                      {tag}
+                    </Chip>
+                  ))}
+                </div>
+
+                <div className="project-card-actions">
+                  <a
+                    href={project.code}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="project-action-link"
+                    title="View Source Code"
+                  >
+                    <GitBranch size={13} />
+                    Code
+                  </a>
+                  {project.live ? (
+                    <a
+                      href={project.live}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="project-action-link live"
+                      title="Open Live Application"
+                    >
+                      <ExternalLink size={13} />
+                      Live Demo
+                    </a>
+                  ) : null}
+                </div>
+              </Card3D>
+            </Reveal3D>
+          ))}
+        </div>
+
+        <Reveal3D delay={180}>
+          <RouterLink className="center-link" to="/projects">
+            View All Projects <ArrowRight size={16} />
+          </RouterLink>
+        </Reveal3D>
+      </section>
+
       <section className="clone-section about-section" id="about">
-        <SectionHeader eyebrow="Who I Am" title="About Me" />
+        <SectionHeader
+          chapter="CHAPTER 03 · IDENTITY & PRINCIPLES"
+          eyebrow="Who I Am"
+          title="About Me"
+        />
 
         <div className="about-grid">
-          <article className="location-card">
-            <div className="card-kicker">
-              <MapPin size={13} />
-              Location · India
-            </div>
+          <Reveal3D className="span-3-wrap" delay={0}>
+            <Card3D glowColor="rgba(89, 217, 255, 0.22)" className="location-card">
+              <div className="card-kicker">
+                <MapPin size={13} />
+                Location · India
+              </div>
 
-            <div className="location-copy">
-              <h3>Mumbai, India</h3>
-              <p>19.0760° N, 72.8777° E</p>
-              <span>GMT+5:30</span>
-            </div>
+              <div className="location-copy">
+                <h3>Mumbai, India</h3>
+                <p>19.0760° N, 72.8777° E</p>
+                <span>GMT+5:30</span>
+              </div>
 
-            <div className="map-caption">
-              Mumbai · India · GMT+5:30
-            </div>
-          </article>
+              <div className="map-caption">
+                Mumbai · India · GMT+5:30
+              </div>
+            </Card3D>
+          </Reveal3D>
 
-          <article className="about-card">
-            <span>/ About</span>
+          <Reveal3D className="span-3-wrap" delay={90}>
+            <Card3D glowColor="rgba(115, 226, 149, 0.22)" className="about-card">
+              <span>/ About</span>
 
-            <p>
-              I'm Yadnyesh, a Computer Science student passionate about
-              full-stack web development, clean UI design, and backend systems.
-              I enjoy building modern web applications and continuously learning
-              new technologies.
-            </p>
+              <p>
+                I&apos;m Yadnyesh Manoj Patil, a Computer Science student at NMIMS
+                MPSTME passionate about full-stack web development, interactive 3D
+                interfaces, compiler design, and AI-driven systems.
+              </p>
 
-            <blockquote>
-              "Building modern digital experiences through code."
-            </blockquote>
-          </article>
+              <blockquote>
+                &ldquo;Building modern digital experiences through code.&rdquo;
+              </blockquote>
+            </Card3D>
+          </Reveal3D>
 
-          {values.map((value) => {
+          {values.map((value, idx) => {
             const Icon = value.icon;
 
             return (
-              <article
-                className={`value-card ${value.tone}`}
-                key={value.title}
-              >
-                <Icon size={20} />
+              <Reveal3D className="span-2-wrap" key={value.title} delay={140 + idx * 80}>
+                <Card3D
+                  glowColor={TONE_GLOW[value.tone] || TONE_GLOW.cyan}
+                  className={`value-card ${value.tone}`}
+                >
+                  <Icon size={20} />
 
-                <h3>{value.title}</h3>
+                  <h3>{value.title}</h3>
 
-                <p>{value.text}</p>
-              </article>
+                  <p>{value.text}</p>
+                </Card3D>
+              </Reveal3D>
             );
           })}
         </div>
 
-        <a className="center-link" href="/about">
-          Know More <ArrowRight size={16} />
-        </a>
+        <Reveal3D delay={200}>
+          <RouterLink className="center-link" to="/about">
+            Know More <ArrowRight size={16} />
+          </RouterLink>
+        </Reveal3D>
       </section>
 
-      <section className="clone-section experience-section">
-        <SectionHeader eyebrow="Education & Work" title="Experience" />
+      <section className="clone-section experience-section" id="experience">
+        <SectionHeader
+          chapter="CHAPTER 04 · ACADEMIC & INDUSTRY"
+          eyebrow="Education & Work"
+          title="Experience"
+        />
 
         <div className="experience-grid">
-          <article className="edu-card">
-            <div>
-              <span>2025 - 2027</span>
+          <Reveal3D delay={0}>
+            <Card3D glowColor="rgba(89, 217, 255, 0.22)" className="edu-card">
+              <div>
+                <span>2025 - 2027</span>
 
-              <h3>Bachelor of Technology</h3>
+                <h3>Bachelor of Technology</h3>
 
-              <p>Computer Science</p>
+                <p>Computer Science · MPSTME, Shirpur</p>
 
-              <strong>NMIMS University</strong>
-            </div>
-          </article>
+                <strong>SVKM&apos;s NMIMS University</strong>
+              </div>
+            </Card3D>
+          </Reveal3D>
 
-          <article className="job-card">
-            <span>Jan 2025 - Mar 2025</span>
+          <Reveal3D delay={80}>
+            <Card3D glowColor="rgba(89, 217, 255, 0.22)" className="job-card">
+              <span>May 2026 - Jun 2026</span>
 
-            <h3>Digital Marketing Intern</h3>
+              <h3>Web Development Intern</h3>
 
-            <strong>CLP Infotech Private Limited</strong>
+              <strong>InAmigos Foundation</strong>
 
-            <p>
-              Worked on video editing, content creation, social media
-              management, Google review handling, and client interaction.
-              Created marketing content using CapCut and Canva while assisting
-              in digital branding campaigns and online reputation management.
-            </p>
+              <p>
+                Completed a hands-on full-stack web development internship,
+                building responsive web interfaces, collaborating in agile
+                workflows, and shipping production-ready web modules.
+              </p>
 
-            <div className="chip-row">
-              {[
-                'Content Creation',
-                'Video Editing',
-                'CapCut',
-                'Canva',
-                'Social Media',
-                'Client Handling',
-              ].map((tag) => (
-                <Chip key={tag} tone="amber">
-                  {tag}
-                </Chip>
-              ))}
-            </div>
-          </article>
+              <div className="chip-row">
+                {['Web Development', 'React', 'Full Stack', 'Teamwork'].map((tag) => (
+                  <Chip key={tag} tone="cyan">
+                    {tag}
+                  </Chip>
+                ))}
+              </div>
+            </Card3D>
+          </Reveal3D>
+
+          <Reveal3D delay={160} className="experience-wide">
+            <Card3D glowColor="rgba(255, 154, 66, 0.22)" className="job-card">
+              <span>Jan 2025 - Mar 2025</span>
+
+              <h3>Digital Marketing Intern</h3>
+
+              <strong>CLP Infotech Private Limited</strong>
+
+              <p>
+                Worked on video editing, content creation, social media
+                management, Google review handling, and client interaction.
+                Created marketing content using CapCut and Canva while assisting
+                in digital branding campaigns and online reputation management.
+              </p>
+
+              <div className="chip-row">
+                {[
+                  'Content Creation',
+                  'Video Editing',
+                  'CapCut',
+                  'Canva',
+                  'Social Media',
+                  'Client Handling',
+                ].map((tag) => (
+                  <Chip key={tag} tone="amber">
+                    {tag}
+                  </Chip>
+                ))}
+              </div>
+            </Card3D>
+          </Reveal3D>
         </div>
       </section>
 
       <section className="clone-section reach-section" id="contact">
         <SectionHeader
+          chapter="CHAPTER 05 · COLLABORATE"
           eyebrow="Skills · Workflow · Contact"
           title="Reach Out"
         />
 
-        <div className="contact-panel">
-          <p className="panel-title">Workflow</p>
+        <Reveal3D>
+          <div className="contact-panel">
+            <p className="panel-title">Workflow</p>
 
-          <div className="workflow-row">
-            {workflow.map((item) => {
-              const Icon = item.icon;
+            <div className="workflow-row">
+              {workflow.map((item, idx) => {
+                const Icon = item.icon;
 
-              return (
-                <div className="workflow-step" key={item.label}>
-                  <span>
-                    <Icon size={21} />
-                  </span>
+                return (
+                  <div
+                    className="workflow-step"
+                    key={item.label}
+                    style={{ '--step-delay': `${idx * 70}ms` }}
+                  >
+                    <span>
+                      <Icon size={21} />
+                    </span>
 
-                  <p>{item.label}</p>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="contact-bottom">
-            <div>
-              <p className="panel-title">Hit Me Up</p>
-
-              <div className="contact-links">
-                <a
-                  className="mail"
-                  href="mailto:yadnyeshpatil8250@gmail.com"
-                >
-                  <Mail size={15} />
-                  Mail
-                </a>
-
-                <a
-                  href="https://github.com/yadnyesh8250"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <GitBranch size={15} />
-                  GitHub
-                </a>
-
-                <a
-                  href="https://linkedin.com/in/yadnyesh-patil"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <Link size={15} />
-                  LinkedIn
-                </a>
-              </div>
+                    <p>{item.label}</p>
+                  </div>
+                );
+              })}
             </div>
 
-            <div className="energy-core" aria-hidden="true" />
+            <div className="contact-bottom">
+              <div>
+                <p className="panel-title">Hit Me Up</p>
+
+                <div className="contact-links">
+                  <a
+                    className="mail"
+                    href="mailto:yadnyeshpatil8250@gmail.com"
+                  >
+                    <Mail size={15} />
+                    Mail
+                  </a>
+
+                  <a
+                    href="https://github.com/yadnyesh8250"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <GitBranch size={15} />
+                    GitHub
+                  </a>
+
+                  <a
+                    href="https://linkedin.com/in/yadnyesh-patil"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <LinkIcon size={15} />
+                    LinkedIn
+                  </a>
+
+                  <RouterLink to="/kiro">
+                    <Sparkles size={15} />
+                    Ask KIRO AI
+                  </RouterLink>
+                </div>
+              </div>
+
+              <div className="energy-core" aria-hidden="true" />
+            </div>
           </div>
-        </div>
+        </Reveal3D>
       </section>
     </div>
   );

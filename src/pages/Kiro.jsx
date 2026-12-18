@@ -12,48 +12,55 @@ const defaultPrompts = [
 
 function simpleAnswer(query, kb) {
   const q = query.toLowerCase().trim();
-  // exact or keyword match
   for (const item of kb) {
-    if (q === item.q || q.includes(item.q)) return item.a;
+    if (item.q !== '__default__' && (q === item.q || q.includes(item.q))) {
+      return item.a;
+    }
   }
-  // fallback: simple pattern
-  if (q.includes('project') || q.includes('projects')) return 'Check the Projects page for a curated list.';
-  if (q.includes('tech') || q.includes('stack')) return 'Primary stack: React, Node.js, MongoDB. See Skills for details.';
+  if (q.includes('project') || q.includes('projects')) {
+    return 'Check the Projects page for DHARA, ChillLang, RSFA, Blogify, and CampusSync.';
+  }
+  if (q.includes('tech') || q.includes('stack')) {
+    return 'Primary stack: React, Three.js, Node.js, Express, MongoDB, Python, FastAPI, LangGraph, and Docker. See Forge (/skills) for details.';
+  }
+  if (q.includes('intern') || q.includes('hire') || q.includes('open')) {
+    return 'Yes! Yadnyesh is open to software engineering & full-stack/AI internships. Reach out at yadnyeshpatil8250@gmail.com.';
+  }
   return "I don't know that yet — you can train me by adding a short Q/A below.";
+}
+
+function loadCustomKB() {
+  try {
+    const raw = localStorage.getItem('kiro_custom_kb');
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
 }
 
 export default function Kiro() {
   const [messages, setMessages] = useState([
-    { from: 'kiro', text: 'Hi — I am KIRO. Ask me about yadnyesh.readme.' },
+    { from: 'kiro', text: 'Hi — I am KIRO. Ask me about Yadnyesh Manoj Patil (yadnyesh.readme).' },
   ]);
   const [input, setInput] = useState('');
   const [training, setTraining] = useState('');
-  const [customKB, setCustomKB] = useState([]);
+  const [customKB, setCustomKB] = useState(loadCustomKB);
   const messagesRef = useRef(null);
 
   useEffect(() => {
-    if (messagesRef.current) messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
-  }, [messages]);
-
-  useEffect(() => {
-    // load custom KB from localStorage
-    try {
-      const raw = localStorage.getItem('kiro_custom_kb');
-      if (raw) setCustomKB(JSON.parse(raw));
-    } catch (e) {
-      // ignore parse errors
+    if (messagesRef.current) {
+      messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
     }
-  }, []);
+  }, [messages]);
 
   const send = (text) => {
     if (!text.trim()) return;
     setMessages((m) => [...m, { from: 'user', text }]);
-    // simulate processing
-    setTimeout(() => {
+    window.setTimeout(() => {
       const kb = [...defaultKiroKB, ...customKB];
       const reply = simpleAnswer(text, kb);
       setMessages((m) => [...m, { from: 'kiro', text: reply }]);
-    }, 300);
+    }, 260);
   };
 
   const handleKeyDown = (e) => {
@@ -65,7 +72,6 @@ export default function Kiro() {
   };
 
   const handleTrain = () => {
-    // training format: question||answer
     const parts = training.split('||');
     if (parts.length !== 2) return alert('Training format: question||answer');
     const entry = { q: parts[0].toLowerCase().trim(), a: parts[1].trim(), tags: ['custom'] };
@@ -73,7 +79,7 @@ export default function Kiro() {
     setCustomKB(next);
     try {
       localStorage.setItem('kiro_custom_kb', JSON.stringify(next));
-    } catch (e) {
+    } catch {
       // ignore storage errors
     }
     setTraining('');
@@ -86,7 +92,7 @@ export default function Kiro() {
         <div className="kiro-avatar"><Bot size={34} /></div>
         <h1>KIRO</h1>
         <p>AI assistant for yadnyesh.readme</p>
-        <span>Ask anything about yadnyesh.readme or the projects</span>
+        <span>Ask anything about Yadnyesh, skills, education, or projects</span>
 
         <div className="prompt-cloud">
           {defaultPrompts.map((prompt) => (

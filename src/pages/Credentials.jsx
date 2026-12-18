@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ExternalLink, X, Award } from 'lucide-react';
+import Reveal3D from '../components/Reveal3D';
 
 const certs = [
   {
@@ -39,7 +40,7 @@ const certs = [
     credentialId: '293b537b-4b28-402d-adbc-c5324fb37094',
   },
   {
-    title: 'CODE VYUH - AMBIORA \'26',
+    title: "CODE VYUH - AMBIORA '26",
     issuer: 'GDGoC NMIMS',
     date: '28 Mar 2026',
     tags: ['Google Tech', 'Problem Solving', 'Innovation'],
@@ -50,7 +51,7 @@ const certs = [
     title: 'IIT Gandhinagar Hackathon',
     issuer: 'IIT Gandhinagar',
     date: '08 Feb 2026',
-    tags: ['MongoDB', 'React', 'Node.js'],
+    tags: ['Team Brain.exe', 'AI Domain', 'Codeversity 2026'],
     tone: 'green',
     image: '/certificates/image.png',
   },
@@ -81,6 +82,7 @@ export default function Credentials() {
   return (
     <div className="clone-page subpage credentials-page">
       <header className="credential-hero">
+        <span className="chapter-tag">VERIFIED ACHIEVEMENTS</span>
         <p>Achievements</p>
         <h1>My Credentials</h1>
         <span>{certs.length} certificates · click any entry to expand</span>
@@ -108,61 +110,61 @@ export default function Credentials() {
       </div>
 
       <div className="cert-timeline">
-        {filteredCerts.map((cert) => (
-          <article
-            className={`cert-card ${cert.tone}`}
-            key={cert.title}
-            onClick={() => setActiveCert(cert)}
-            style={{ cursor: 'pointer' }}
-            tabIndex={0}
-            role="button"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                setActiveCert(cert);
-              }
-            }}
-          >
-            <div className="timeline-dot" />
-            <div className="cert-thumb">
-              {cert.image ? (
-                <img src={cert.image} alt={`${cert.title} certificate`} />
-              ) : (
-                <div />
-              )}
-            </div>
-            <div className="cert-info">
-              <h2>{cert.title}</h2>
-              <p>{cert.issuer}</p>
-              <div className="chip-row">
-                {cert.tags.map((tag) => (
-                  <span className="mini-chip" key={tag}>
-                    {tag}
-                  </span>
-                ))}
+        {filteredCerts.map((cert, idx) => (
+          <Reveal3D key={cert.title} delay={idx * 65}>
+            <article
+              className={`cert-card ${cert.tone}`}
+              onClick={() => setActiveCert(cert)}
+              style={{ cursor: 'pointer' }}
+              tabIndex={0}
+              role="button"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setActiveCert(cert);
+                }
+              }}
+            >
+              <div className="timeline-dot" />
+              <div className="cert-thumb">
+                {cert.image ? (
+                  <img src={cert.image} alt={`${cert.title} certificate`} />
+                ) : (
+                  <div />
+                )}
               </div>
-            </div>
-            <div className="cert-actions">
-              <time>{cert.date}</time>
-              {cert.verifyUrl && (
-                <a
-                  href={cert.verifyUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="cert-verify-link"
-                  onClick={(e) => e.stopPropagation()}
-                  title="Verify online"
-                >
-                  <ExternalLink size={12} />
-                  Verify
-                </a>
-              )}
-            </div>
-          </article>
+              <div className="cert-info">
+                <h2>{cert.title}</h2>
+                <p>{cert.issuer}</p>
+                <div className="chip-row">
+                  {cert.tags.map((tag) => (
+                    <span className="mini-chip" key={tag}>
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="cert-actions">
+                <time>{cert.date}</time>
+                {cert.verifyUrl && (
+                  <a
+                    href={cert.verifyUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="cert-verify-link"
+                    onClick={(e) => e.stopPropagation()}
+                    title="Verify online"
+                  >
+                    <ExternalLink size={12} />
+                    Verify
+                  </a>
+                )}
+              </div>
+            </article>
+          </Reveal3D>
         ))}
       </div>
 
-      {/* Modal Dialog for Certificate Preview */}
       {activeCert && (
         <div
           className="cert-modal-backdrop"
@@ -240,4 +242,3 @@ export default function Credentials() {
     </div>
   );
 }
-
