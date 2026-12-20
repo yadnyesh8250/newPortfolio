@@ -2,12 +2,12 @@
 export const kiroKB = [
   {
     q: 'who is yadnyesh',
-    a: 'Yadnyesh Manoj Patil (yadnyesh.readme / @yadnyesh8250) is a B.Tech Computer Science student at SVKM\'s NMIMS University (MPSTME, Shirpur) and a full-stack developer building spatial 3D apps, compilers, and AI systems.',
+    a: 'Yadnyesh Manoj Patil (yadnyesh.readme / @yadnyesh8250) is a B.Tech Computer Science student at SVKM\'s NMIMS University (MPSTME, Shirpur) and a full-stack developer focused on system design, databases, backend APIs, and clean UI engineering.',
     tags: ['persona'],
   },
   {
     q: 'education',
-    a: 'B.Tech in Computer Science at SVKM\'s NMIMS University — Mukesh Patel School of Technology Management & Engineering (MPSTME), Shirpur (2025–2027), focusing on MERN stack, AI systems, and CS-421 Compiler Design.',
+    a: 'B.Tech in Computer Science at SVKM\'s NMIMS University — Mukesh Patel School of Technology Management & Engineering (MPSTME), Shirpur (2025–2027), focusing on full-stack engineering, system design, databases, and CS-421 Compiler Design.',
     tags: ['education'],
   },
   {
@@ -32,7 +32,7 @@ export const kiroKB = [
   },
   {
     q: 'skills',
-    a: 'Core skills include React, Next.js, Three.js, Node.js, Express, MongoDB, Python, TypeScript, FastAPI, LangChain, LangGraph, RAG/pgvector, and Docker.',
+    a: 'Core skills include React, Next.js, Node.js, Express, REST APIs, MongoDB, PostgreSQL/SQL, Redis, Supabase, Python, TypeScript, FastAPI, System Design, Database Design, and Docker.',
     tags: ['skills'],
   },
   {

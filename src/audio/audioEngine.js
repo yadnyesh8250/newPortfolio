@@ -1,62 +1,58 @@
-// Procedural Web Audio API cosmic synth engine + real-time FFT analyzer
+// SoundCloud-only background audio controller (Play / Pause)
+// Track: https://soundcloud.com/selene-moon-631854831/among-us-ost-main-theme-song
 
-const MOODS = {
-  nebula: {
-    id: 'nebula',
-    label: 'Nebula Drift',
-    tempoMs: 560,
-    chord: [146.83, 220.0, 261.63, 329.63, 392.0], // Dm9 atmospheric pad
-    arp: [293.66, 349.23, 440.0, 523.25, 659.25, 587.33, 440.0, 392.0],
-    bassHz: 73.42, // D2
-    padWave: 'sawtooth',
-    filterHz: 780,
-    lfoRate: 0.14,
-  },
-  cyber: {
-    id: 'cyber',
-    label: 'Cyber Pulse',
-    tempoMs: 280,
-    chord: [130.81, 196.0, 233.08, 311.13], // Cm7
-    arp: [261.63, 311.13, 392.0, 466.16, 523.25, 392.0, 311.13, 196.0],
-    bassHz: 65.41, // C2
-    padWave: 'triangle',
-    filterHz: 1150,
-    lfoRate: 0.35,
-  },
-  zen: {
-    id: 'zen',
-    label: 'Focus Drone',
-    tempoMs: 920,
-    chord: [110.0, 164.81, 220.0, 329.63], // A5 / sus
-    arp: [440.0, 523.25, 659.25, 783.99, 659.25, 523.25],
-    bassHz: 55.0, // A1
-    padWave: 'sine',
-    filterHz: 620,
-    lfoRate: 0.08,
-  },
-};
+const SOUNDCLOUD_TRACK_URL =
+  'https://soundcloud.com/selene-moon-631854831/among-us-ost-main-theme-song';
+const SOUNDCLOUD_API_SRC = 'https://w.soundcloud.com/player/api.js';
+const IFRAME_ID = 'sc-bg-audio-widget';
+const BG_VOLUME = 20; // 20% ambient background volume (0–100)
 
-class AmbientAudioEngine {
-  constructor() {
-    this.ctx = null;
-    this.analyser = null;
-    this.masterGain = null;
-    this.musicGain = null;
-    this.filter = null;
-    this.padNodes = [];
-    this.arpTimer = null;
-    this.stepIndex = 0;
+function removeAllSoundCloudIframes() {
+  if (typeof document === 'undefined') return;
+  document.querySelectorAll(`iframe#${IFRAME_ID}`).forEach((node) => {
+    node.parentNode?.removeChild(node);
+  });
+}
 
-    this.state = {
-      playing: false,
-      muted: false,
-      volume: 0.45,
-      mood: 'nebula',
-      hasInteracted: false,
+function loadSoundCloudAPI() {
+  if (typeof window === 'undefined') return Promise.reject(new Error('No window'));
+  if (window.SC && window.SC.Widget) return Promise.resolve(window.SC);
+
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[src="${SOUNDCLOUD_API_SRC}"]`);
+    if (existing) {
+      const done = () => {
+        if (window.SC && window.SC.Widget) resolve(window.SC);
+        else reject(new Error('SoundCloud API unavailable'));
+      };
+      existing.addEventListener('load', done, { once: true });
+      existing.addEventListener('error', () => reject(new Error('SoundCloud API blocked')), { once: true });
+      window.setTimeout(done, 6000);
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = SOUNDCLOUD_API_SRC;
+    script.async = true;
+    script.onload = () => {
+      if (window.SC && window.SC.Widget) resolve(window.SC);
+      else reject(new Error('SoundCloud Widget missing'));
     };
+    script.onerror = () => reject(new Error('SoundCloud API failed to load'));
+    document.head.appendChild(script);
+  });
+}
 
+class SoundCloudAudioEngine {
+  constructor() {
+    this.playing = false;
     this.listeners = new Set();
-    this.freqData = null;
+    this.iframe = null;
+    this.widget = null;
+    this.ready = false;
+    this.initPromise = null;
+    this.pendingPlay = false;
+
     this.metrics = {
       bass: 0,
       mid: 0,
@@ -65,235 +61,186 @@ class AmbientAudioEngine {
       bands: new Array(16).fill(0),
       playing: false,
     };
+
+    if (typeof window !== 'undefined') {
+      // Remove any stale iframe left behind from previous HMR/reload
+      removeAllSoundCloudIframes();
+      window.setTimeout(() => {
+        this.ensureWidget();
+      }, 250);
+    }
   }
 
   subscribe(listener) {
     this.listeners.add(listener);
-    listener({ ...this.state });
+    listener(this.playing);
     return () => this.listeners.delete(listener);
   }
 
   emit() {
-    const snapshot = { ...this.state };
-    this.listeners.forEach((fn) => fn(snapshot));
+    this.listeners.forEach((fn) => fn(this.playing));
   }
 
-  getState() {
-    return { ...this.state };
+  isActive() {
+    return this.playing;
   }
 
-  getMoods() {
-    return Object.values(MOODS);
-  }
-
-  ensureContext() {
-    if (this.ctx) return true;
-    if (typeof window === 'undefined') return false;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return false;
-
-    this.ctx = new AudioCtx();
-
-    this.analyser = this.ctx.createAnalyser();
-    this.analyser.fftSize = 128;
-    this.analyser.smoothingTimeConstant = 0.84;
-    this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
-
-    this.masterGain = this.ctx.createGain();
-    this.masterGain.gain.value = 0;
-
-    this.musicGain = this.ctx.createGain();
-    this.musicGain.gain.value = 0.85;
-
-    this.filter = this.ctx.createBiquadFilter();
-    this.filter.type = 'lowpass';
-    this.filter.frequency.value = MOODS[this.state.mood].filterHz;
-    this.filter.Q.value = 2.2;
-
-    // Gentle stereo-style delay space
-    const delay = this.ctx.createDelay(1.0);
-    delay.delayTime.value = 0.34;
-    const delayFeedback = this.ctx.createGain();
-    delayFeedback.gain.value = 0.36;
-    const delayWet = this.ctx.createGain();
-    delayWet.gain.value = 0.28;
-
-    delay.connect(delayFeedback);
-    delayFeedback.connect(delay);
-    delay.connect(delayWet);
-
-    this.musicGain.connect(this.filter);
-    this.filter.connect(this.masterGain);
-    this.filter.connect(delay);
-    delayWet.connect(this.masterGain);
-
-    this.masterGain.connect(this.analyser);
-    this.analyser.connect(this.ctx.destination);
-
-    return true;
-  }
-
-  startSynthLayers() {
-    if (!this.ctx || !this.musicGain) return;
-    this.stopSynthLayers();
-
-    const moodCfg = MOODS[this.state.mood] || MOODS.nebula;
-    const now = this.ctx.currentTime;
-
-    this.filter.frequency.setTargetAtTime(moodCfg.filterHz, now, 0.25);
-
-    // Filter LFO breathing
-    const lfo = this.ctx.createOscillator();
-    const lfoGain = this.ctx.createGain();
-    lfo.type = 'sine';
-    lfo.frequency.value = moodCfg.lfoRate;
-    lfoGain.gain.value = 240;
-    lfo.connect(lfoGain);
-    lfoGain.connect(this.filter.frequency);
-    lfo.start(now);
-    this.padNodes.push(lfo, lfoGain);
-
-    // Warm sub bass
-    const subOsc = this.ctx.createOscillator();
-    const subGain = this.ctx.createGain();
-    subOsc.type = 'sine';
-    subOsc.frequency.value = moodCfg.bassHz;
-    subGain.gain.value = 0.22;
-    subOsc.connect(subGain);
-    subGain.connect(this.musicGain);
-    subOsc.start(now);
-    this.padNodes.push(subOsc, subGain);
-
-    // Lush chord pad voices with slight detune
-    moodCfg.chord.forEach((freq, idx) => {
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = moodCfg.padWave;
-      osc.frequency.value = freq;
-      osc.detune.value = (idx % 2 === 0 ? -1 : 1) * (5 + idx * 1.5);
-      gain.gain.value = 0.055 / Math.sqrt(moodCfg.chord.length);
-      osc.connect(gain);
-      gain.connect(this.musicGain);
-      osc.start(now);
-      this.padNodes.push(osc, gain);
-    });
-
-    // Melodic crystalline arpeggio step sequencer
-    this.stepIndex = 0;
-    const triggerStep = () => {
-      if (!this.ctx || !this.state.playing) return;
-      const t = this.ctx.currentTime;
-      const cfg = MOODS[this.state.mood] || MOODS.nebula;
-      const note = cfg.arp[this.stepIndex % cfg.arp.length];
-      this.stepIndex += 1;
-
-      const osc = this.ctx.createOscillator();
-      const env = this.ctx.createGain();
-
-      osc.type = this.state.mood === 'cyber' ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(note, t);
-
-      const peak = this.state.mood === 'cyber' ? 0.085 : 0.065;
-      env.gain.setValueAtTime(0.0001, t);
-      env.gain.exponentialRampToValueAtTime(peak, t + 0.04);
-      env.gain.exponentialRampToValueAtTime(0.0001, t + cfg.tempoMs / 1000 * 1.45);
-
-      osc.connect(env);
-      env.connect(this.musicGain);
-      osc.start(t);
-      osc.stop(t + cfg.tempoMs / 1000 * 1.55);
-    };
-
-    triggerStep();
-    this.arpTimer = window.setInterval(triggerStep, moodCfg.tempoMs);
-  }
-
-  stopSynthLayers() {
-    if (this.arpTimer) {
-      window.clearInterval(this.arpTimer);
-      this.arpTimer = null;
+  ensureWidget() {
+    if (this.widget && this.iframe && document.body.contains(this.iframe)) {
+      return Promise.resolve(this.widget);
     }
-    this.padNodes.forEach((node) => {
-      try {
-        if (typeof node.stop === 'function') node.stop();
-        node.disconnect();
-      } catch {
-        // Ignore already-stopped nodes
-      }
-    });
-    this.padNodes = [];
-  }
+    if (this.initPromise) return this.initPromise;
+    if (typeof document === 'undefined') return Promise.resolve(null);
 
-  async play() {
-    if (!this.ensureContext()) return;
-    if (this.ctx.state === 'suspended') {
-      await this.ctx.resume();
-    }
+    this.initPromise = loadSoundCloudAPI()
+      .then((SC) => {
+        removeAllSoundCloudIframes();
 
-    this.state.playing = true;
-    this.state.hasInteracted = true;
-    this.startSynthLayers();
-    this.applyGain();
-    this.emit();
+        const iframe = document.createElement('iframe');
+        iframe.id = IFRAME_ID;
+        iframe.title = 'Among Us OST Background Player';
+        iframe.allow = 'autoplay';
+        iframe.src =
+          `https://w.soundcloud.com/player/?url=${encodeURIComponent(SOUNDCLOUD_TRACK_URL)}` +
+          '&auto_play=false&hide_related=true&show_comments=false&show_user=false' +
+          '&show_reposts=false&show_teaser=false&visual=false&single_active=true';
+
+        Object.assign(iframe.style, {
+          position: 'fixed',
+          width: '1px',
+          height: '1px',
+          bottom: '-20px',
+          right: '-20px',
+          opacity: '0',
+          border: '0',
+          pointerEvents: 'none',
+          overflow: 'hidden',
+        });
+
+        document.body.appendChild(iframe);
+        this.iframe = iframe;
+
+        const widget = SC.Widget(iframe);
+        this.widget = widget;
+
+        widget.bind(SC.Widget.Events.READY, () => {
+          this.ready = true;
+          widget.setVolume(BG_VOLUME);
+          if (this.playing || this.pendingPlay) {
+            this.pendingPlay = false;
+            widget.seekTo(0);
+            widget.play();
+          } else {
+            widget.setVolume(0);
+            widget.pause();
+          }
+        });
+
+        // Guard against delayed play after Pause & keep volume low on start
+        widget.bind(SC.Widget.Events.PLAY, () => {
+          if (!this.playing) {
+            widget.setVolume(0);
+            widget.pause();
+          } else {
+            widget.setVolume(BG_VOLUME);
+          }
+        });
+
+        // Loop only this single main theme track (never advance to related tracks)
+        widget.bind(SC.Widget.Events.FINISH, () => {
+          if (this.playing) {
+            widget.setVolume(BG_VOLUME);
+            widget.seekTo(0);
+            widget.play();
+          }
+        });
+
+        return widget;
+      })
+      .catch(() => {
+        this.initPromise = null;
+        return null;
+      });
+
+    return this.initPromise;
   }
 
   pause() {
-    if (!this.ctx || !this.masterGain) return;
-    this.state.playing = false;
-    const now = this.ctx.currentTime;
-    this.masterGain.gain.setTargetAtTime(0, now, 0.08);
-    window.setTimeout(() => {
-      if (!this.state.playing) this.stopSynthLayers();
-    }, 220);
+    this.playing = false;
+    this.pendingPlay = false;
     this.emit();
+
+    if (this.widget && this.ready) {
+      try {
+        this.widget.setVolume(0);
+        this.widget.pause();
+      } catch {
+        /* ignore */
+      }
+    }
   }
 
-  togglePlay() {
-    if (this.state.playing) {
+  async play() {
+    this.playing = true;
+    this.emit();
+
+    if (this.widget && this.ready) {
+      try {
+        this.widget.setVolume(BG_VOLUME);
+        this.widget.play();
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+
+    this.pendingPlay = true;
+    const widget = await this.ensureWidget();
+    if (!widget) {
+      this.pendingPlay = false;
+      this.playing = false;
+      this.emit();
+      return;
+    }
+
+    if (this.playing && this.ready) {
+      this.pendingPlay = false;
+      try {
+        widget.setVolume(BG_VOLUME);
+        widget.play();
+      } catch {
+        /* ignore */
+      }
+    } else if (!this.playing && this.ready) {
+      this.pendingPlay = false;
+      try {
+        widget.setVolume(0);
+        widget.pause();
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
+  toggle() {
+    if (this.playing) {
       this.pause();
     } else {
       this.play();
     }
   }
 
-  setMuted(muted) {
-    this.state.muted = Boolean(muted);
-    this.state.hasInteracted = true;
-    this.applyGain();
-    this.emit();
-  }
-
-  toggleMute() {
-    this.setMuted(!this.state.muted);
-  }
-
-  setVolume(vol) {
-    this.state.volume = Math.max(0, Math.min(1, Number(vol)));
-    if (this.state.volume > 0 && this.state.muted) {
-      this.state.muted = false;
-    }
-    this.applyGain();
-    this.emit();
-  }
-
-  setMood(moodId) {
-    if (!MOODS[moodId] || this.state.mood === moodId) return;
-    this.state.mood = moodId;
-    if (this.state.playing) {
-      this.startSynthLayers();
-    }
-    this.emit();
-  }
-
-  applyGain() {
-    if (!this.ctx || !this.masterGain) return;
-    const target = this.state.playing && !this.state.muted ? this.state.volume * 0.55 : 0;
-    this.masterGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.09);
+  hardStop() {
+    this.pause();
+    this.widget = null;
+    this.iframe = null;
+    this.ready = false;
+    this.initPromise = null;
+    removeAllSoundCloudIframes();
   }
 
   getMetrics() {
-    if (!this.analyser || !this.freqData || !this.state.playing || this.state.muted) {
-      // Smooth decay back to zero when paused
+    if (!this.playing) {
       this.metrics.bass *= 0.9;
       this.metrics.mid *= 0.9;
       this.metrics.high *= 0.9;
@@ -305,35 +252,47 @@ class AmbientAudioEngine {
       return this.metrics;
     }
 
-    this.analyser.getByteFrequencyData(this.freqData);
-    const len = this.freqData.length; // 64 bins
-
-    let bassSum = 0;
-    let midSum = 0;
-    let highSum = 0;
-
-    for (let i = 0; i < 8; i++) bassSum += this.freqData[i];
-    for (let i = 8; i < 28; i++) midSum += this.freqData[i];
-    for (let i = 28; i < len; i++) highSum += this.freqData[i];
-
-    const bass = bassSum / (8 * 255);
-    const mid = midSum / (20 * 255);
-    const high = highSum / (Math.max(1, len - 28) * 255);
+    // Cross-origin SoundCloud iframe cannot expose raw PCM to Web Audio AnalyserNode,
+    // so drive a smooth slow-space pulse while the track is playing.
+    const t = performance.now() * 0.001;
+    const heartbeat = Math.pow(0.5 + 0.5 * Math.sin(t * 1.45), 2.4);
+    const swell = 0.5 + 0.5 * Math.sin(t * 0.42);
+    const bass = 0.28 + heartbeat * 0.58;
+    const mid = 0.22 + swell * 0.46 + 0.14 * Math.sin(t * 2.1);
+    const high = 0.16 + Math.pow(0.5 + 0.5 * Math.sin(t * 0.88 + 1.1), 4.0) * 0.56;
     const overall = bass * 0.48 + mid * 0.34 + high * 0.18;
 
-    this.metrics.bass = bass;
-    this.metrics.mid = mid;
-    this.metrics.high = high;
-    this.metrics.overall = overall;
+    this.metrics.bass += (bass - this.metrics.bass) * 0.16;
+    this.metrics.mid += (mid - this.metrics.mid) * 0.16;
+    this.metrics.high += (high - this.metrics.high) * 0.16;
+    this.metrics.overall += (overall - this.metrics.overall) * 0.16;
     this.metrics.playing = true;
 
-    const stride = Math.max(1, Math.floor(len / 16));
-    for (let b = 0; b < 16; b++) {
-      this.metrics.bands[b] = this.freqData[b * stride] / 255;
+    for (let i = 0; i < 16; i++) {
+      const target = 0.18 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * (0.9 + i * 0.17) + i * 0.6), 1.8);
+      this.metrics.bands[i] += (target - this.metrics.bands[i]) * 0.2;
     }
 
     return this.metrics;
   }
 }
 
-export const audioEngine = new AmbientAudioEngine();
+if (typeof globalThis !== 'undefined' && globalThis.__yadnyeshAudioEngine) {
+  try {
+    globalThis.__yadnyeshAudioEngine.hardStop();
+  } catch {
+    /* ignore */
+  }
+}
+
+export const audioEngine = new SoundCloudAudioEngine();
+
+if (typeof globalThis !== 'undefined') {
+  globalThis.__yadnyeshAudioEngine = audioEngine;
+}
+
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    audioEngine.hardStop();
+  });
+}

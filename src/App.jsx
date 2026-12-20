@@ -5,7 +5,6 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ErrorBoundary from './components/ErrorBoundary';
 import JourneyHUD from './components/JourneyHUD';
-import SoundDock from './components/SoundDock';
 import Home from './pages/Home';
 import Work from './pages/Work';
 import Persona from './pages/Persona';
@@ -55,7 +54,6 @@ export default function App() {
       </main>
 
       <Footer />
-      <SoundDock />
     </div>
   );
 }

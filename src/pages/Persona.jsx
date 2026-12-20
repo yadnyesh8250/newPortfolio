@@ -76,8 +76,8 @@ export default function Persona() {
 
           <p className="font-body-lg text-lg md:text-xl text-on-surface-variant mb-8 leading-relaxed opacity-90">
             I am pursuing B.Tech in Computer Science at SVKM&apos;s NMIMS University
-            (MPSTME, Shirpur). Passionate about Full-Stack Development, spatial 3D
-            interfaces, compiler design, backend systems, and AI-driven products.
+            (MPSTME, Shirpur). Focused on Full-Stack Development, system design,
+            database architecture, scalable backend APIs, and clean, responsive UI engineering.
           </p>
 
           <div className="flex gap-4">
@@ -109,60 +109,153 @@ export default function Persona() {
             <span className="w-8 h-1 bg-electric-blue block" />
             Education
           </h2>
+        </Reveal3D>
 
-          <Card3D
-            glowColor="rgba(0, 217, 255, 0.2)"
-            className="rounded-xl p-8 md:p-12 relative overflow-hidden group"
-          >
-            <div
-              className="absolute inset-0 bg-cover bg-center opacity-20 group-hover:opacity-30 transition-opacity duration-700 pointer-events-none"
-              style={{
-                backgroundImage:
-                  "url('https://images.shiksha.com/mediadata/images/1532088035phpm8K7Ac.jpeg')",
-              }}
-            />
+        <div className="edu-timeline">
+          {/* 1. Current — B.Tech at NMIMS MPSTME */}
+          <Reveal3D delay={0}>
+            <div className="edu-timeline-item current">
+              <span className="edu-timeline-dot" aria-hidden="true" />
+              <Card3D
+                glowColor="rgba(0, 217, 255, 0.2)"
+                className="rounded-xl p-8 md:p-10 edu-clean-card"
+              >
+                <div className="edu-card-row">
+                  <div className="edu-card-main">
+                    <div className="edu-badge-row">
+                      <span className="edu-badge cyan">Current · 2025 — 2027</span>
+                      <span className="edu-badge-muted">Degree</span>
+                    </div>
 
-            <div className="relative z-10 flex flex-col md:flex-row justify-between items-start gap-8">
-              <div>
-                <div className="inline-block px-3 py-1 bg-cyber-purple/20 text-cyber-purple border border-cyber-purple/30 font-label-mono text-xs rounded mb-4 font-semibold uppercase tracking-wider">
-                  2025 — 2027
-                </div>
+                    <h3 className="font-headline-md text-2xl md:text-3xl text-on-surface mb-2 font-bold">
+                      SVKM&apos;s NMIMS University
+                    </h3>
 
-                <h3 className="font-headline-md text-2xl md:text-3xl text-on-surface mb-2 font-bold">
-                  SVKM&apos;s NMIMS University
-                </h3>
-
-                <p className="font-body-lg text-lg text-electric-blue mb-6">
-                  B.Tech in Computer Science · MPSTME, Shirpur
-                </p>
-
-                <div className="flex items-center gap-6">
-                  <div className="glass-panel px-6 py-4 rounded-lg border-l-2 border-l-electric-blue">
-                    <p className="font-label-mono text-xs text-on-surface-variant mb-1 uppercase tracking-wider">
-                      Focus Area
+                    <p className="font-body-lg text-lg text-electric-blue mb-5">
+                      B.Tech in Computer Science · MPSTME, Shirpur
                     </p>
 
-                    <p className="font-headline-md text-2xl text-on-surface font-bold">
-                      MERN Stack &amp; AI Systems
+                    <div className="glass-panel edu-focus-box cyan px-5 py-3.5 rounded-lg inline-block">
+                      <p className="font-label-mono text-xs text-on-surface-variant mb-1 uppercase tracking-wider">
+                        Focus Area
+                      </p>
+                      <p className="font-headline-md text-xl text-on-surface font-bold">
+                        Full-Stack, System Design, DB &amp; AI
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="edu-card-media">
+                    <img
+                      src="https://www.nmims.edu/images/home-slide/m-school-3.jpg"
+                      alt="NMIMS MPSTME Shirpur campus"
+                      className="edu-campus-thumb"
+                    />
+                    <p className="font-label-mono text-xs text-on-surface-variant">
+                      MPSTME · Shirpur Campus
                     </p>
                   </div>
                 </div>
-              </div>
-
-              <div className="hidden md:flex flex-col items-end opacity-70 group-hover:opacity-100 transition-opacity duration-300">
-                <img
-                  src="https://www.nmims.edu/images/home-slide/m-school-3.jpg"
-                  alt="NMIMS Logo"
-                  className="w-24 h-24 object-contain mb-4"
-                />
-
-                <p className="font-label-mono text-xs text-outline-variant text-right max-w-[200px] leading-relaxed">
-                  NMIMS MPSTME · Mumbai / Shirpur
-                </p>
-              </div>
+              </Card3D>
             </div>
-          </Card3D>
-        </Reveal3D>
+          </Reveal3D>
+
+          {/* 2. Diploma — Government Polytechnic Mumbai */}
+          <Reveal3D delay={90}>
+            <div className="edu-timeline-item">
+              <span className="edu-timeline-dot amber" aria-hidden="true" />
+              <Card3D
+                glowColor="rgba(255, 154, 66, 0.2)"
+                className="rounded-xl p-8 md:p-10 edu-clean-card"
+              >
+                <div className="edu-card-row">
+                  <div className="edu-card-main">
+                    <div className="edu-badge-row">
+                      <span className="edu-badge amber">Diploma</span>
+                      <span className="edu-badge-muted">Before Degree</span>
+                    </div>
+
+                    <h3 className="font-headline-md text-2xl md:text-3xl text-on-surface mb-2 font-bold">
+                      Government Polytechnic Mumbai
+                    </h3>
+
+                    <p className="font-body-lg text-lg text-amber-glow mb-5">
+                      Diploma in Computer Engineering
+                    </p>
+
+                    <div className="glass-panel edu-focus-box amber px-5 py-3.5 rounded-lg inline-block">
+                      <p className="font-label-mono text-xs text-on-surface-variant mb-1 uppercase tracking-wider">
+                        Focus Area
+                      </p>
+                      <p className="font-headline-md text-xl text-on-surface font-bold">
+                        MERN Stack, UI &amp; Core CS
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="edu-card-media">
+                    <img
+                      src="/education/gpm-campus.jpg"
+                      alt="Government Polytechnic Mumbai campus"
+                      className="edu-campus-thumb"
+                    />
+                    <p className="font-label-mono text-xs text-on-surface-variant">
+                      Bandra East · Mumbai
+                    </p>
+                  </div>
+                </div>
+              </Card3D>
+            </div>
+          </Reveal3D>
+
+          {/* 3. SSC (1st to 10th) */}
+          <Reveal3D delay={180}>
+            <div className="edu-timeline-item">
+              <span className="edu-timeline-dot green" aria-hidden="true" />
+              <Card3D
+                glowColor="rgba(115, 226, 149, 0.2)"
+                className="rounded-xl p-8 md:p-10 edu-clean-card"
+              >
+                <div className="edu-card-row">
+                  <div className="edu-card-main">
+                    <div className="edu-badge-row">
+                      <span className="edu-badge green">1st – 10th · SSC</span>
+                      <span className="edu-badge-muted">Schooling</span>
+                    </div>
+
+                    <h3 className="font-headline-md text-2xl md:text-3xl text-on-surface mb-2 font-bold">
+                      Secondary School Certificate (SSC)
+                    </h3>
+
+                    <p className="font-body-lg text-lg text-primary mb-5">
+                      Primary &amp; Secondary Education (1st – 10th)
+                    </p>
+
+                    <div className="glass-panel edu-focus-box green px-5 py-3.5 rounded-lg inline-block">
+                      <p className="font-label-mono text-xs text-on-surface-variant mb-1 uppercase tracking-wider">
+                        Focus Area
+                      </p>
+                      <p className="font-headline-md text-xl text-on-surface font-bold">
+                        Mathematics, Science &amp; Foundations
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="edu-card-media">
+                    <img
+                      src="/education/school-campus.jpg"
+                      alt="School campus"
+                      className="edu-campus-thumb"
+                    />
+                    <p className="font-label-mono text-xs text-on-surface-variant">
+                      1st – 10th Standard
+                    </p>
+                  </div>
+                </div>
+              </Card3D>
+            </div>
+          </Reveal3D>
+        </div>
       </section>
 
       <section className="mb-28 max-w-6xl mx-auto">

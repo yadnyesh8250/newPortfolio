@@ -21,7 +21,7 @@ function simpleAnswer(query, kb) {
     return 'Check the Projects page for DHARA, ChillLang, RSFA, Blogify, and CampusSync.';
   }
   if (q.includes('tech') || q.includes('stack')) {
-    return 'Primary stack: React, Three.js, Node.js, Express, MongoDB, Python, FastAPI, LangGraph, and Docker. See Forge (/skills) for details.';
+    return 'Primary stack: React, Next.js, Node.js, Express, REST APIs, MongoDB, PostgreSQL/SQL, Redis, Supabase, Python, System Design, and Docker. See Forge (/skills) for details.';
   }
   if (q.includes('intern') || q.includes('hire') || q.includes('open')) {
     return 'Yes! Yadnyesh is open to software engineering & full-stack/AI internships. Reach out at yadnyeshpatil8250@gmail.com.';

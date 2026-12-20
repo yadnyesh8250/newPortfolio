@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Bot, Home, Menu, Moon, SunMedium, X } from 'lucide-react';
+import { Bot, Home, Menu, Moon, SunMedium, Volume2, VolumeX, X } from 'lucide-react';
+import { audioEngine } from '../audio/audioEngine';
 
 const navItems = [
   { name: 'PROJECTS', path: '/projects' },
@@ -12,11 +13,16 @@ const navItems = [
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');
+  const [soundOn, setSoundOn] = useState(() => audioEngine.isActive());
 
   useEffect(() => {
     document.body.dataset.theme = theme;
     localStorage.setItem('theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    return audioEngine.subscribe(setSoundOn);
+  }, []);
 
   const nextTheme = theme === 'dark' ? 'light' : 'dark';
 
@@ -40,6 +46,16 @@ export default function Navbar() {
             <Bot size={14} />
             KIRO
           </NavLink>
+          <button
+            className={`sound-pill ${soundOn ? 'active' : ''}`}
+            type="button"
+            aria-label={soundOn ? 'Mute background sound' : 'Unmute background sound'}
+            aria-pressed={soundOn}
+            title={soundOn ? 'Mute sound' : 'Unmute sound'}
+            onClick={() => audioEngine.toggle()}
+          >
+            {soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
+          </button>
           <button
             className="theme-pill"
             type="button"

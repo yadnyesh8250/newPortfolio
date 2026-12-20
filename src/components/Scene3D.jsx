@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useLocation } from 'react-router-dom';
-import { Color, MathUtils } from 'three';
+import { AdditiveBlending, Color, MathUtils, NormalBlending } from 'three';
 import ErrorBoundary from './ErrorBoundary';
 import { audioEngine } from '../audio/audioEngine';
 
@@ -23,12 +23,74 @@ const LIGHT_PALETTES = {
   '/kiro': { primary: '#0284c7', secondary: '#d97706', star: '#0369a1', corePos: [5.2, 1.2, -9.0] },
 };
 
-function CosmicStarfield({ shared, reducedMotion }) {
-  const pointsRef = useRef(null);
-  const count = 1500;
+const STAR_VERT = /* glsl */ `
+  uniform float uTravel;
+  uniform float uSize;
+  uniform float uPixelRatio;
+  attribute float aSeed;
+  varying float vAlpha;
 
-  const positions = useMemo(() => {
-    const arr = new Float32Array(count * 3);
+  void main() {
+    vec3 p = position;
+    // Smooth GPU Z wrap over 48 units [-34, 14] with zero CPU loop
+    p.z = mod(p.z + 34.0 + uTravel * (0.75 + aSeed * 0.5), 48.0) - 34.0;
+    vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
+    gl_Position = projectionMatrix * mvPos;
+    float dist = max(1.0, -mvPos.z);
+    gl_PointSize = clamp((uSize * (160.0 / dist)) * uPixelRatio, 1.5, 9.0);
+    vAlpha = smoothstep(-34.0, -22.0, p.z) * (1.0 - smoothstep(4.0, 14.0, p.z));
+  }
+`;
+
+const STAR_FRAG = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying float vAlpha;
+
+  void main() {
+    float d = length(gl_PointCoord - vec2(0.5));
+    if (d > 0.5) discard;
+    float soft = smoothstep(0.5, 0.08, d);
+    gl_FragColor = vec4(uColor, soft * vAlpha * uOpacity);
+  }
+`;
+
+const WAVE_VERT = /* glsl */ `
+  uniform float uTime;
+  uniform float uAmp;
+  uniform float uScroll;
+  varying float vElev;
+
+  void main() {
+    vec3 p = position;
+    float w1 = sin(p.x * 0.36 + uTime * 1.05 + uScroll * 3.0) * uAmp;
+    float w2 = cos(p.y * 0.42 - uTime * 0.78) * (uAmp * 0.65);
+    p.z += w1 + w2;
+    vElev = (w1 + w2) / max(0.01, uAmp * 1.65);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  }
+`;
+
+const WAVE_FRAG = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying float vElev;
+
+  void main() {
+    float alpha = clamp(uOpacity * (0.65 + 0.55 * (vElev * 0.5 + 0.5)), 0.05, 0.7);
+    gl_FragColor = vec4(uColor, alpha);
+  }
+`;
+
+function CosmicStarfield({ shared, reducedMotion }) {
+  const matRef = useRef(null);
+  const pointsRef = useRef(null);
+  const travelRef = useRef(0);
+  const count = 900;
+
+  const { positions, seeds } = useMemo(() => {
+    const pos = new Float32Array(count * 3);
+    const s = new Float32Array(count);
     for (let i = 0; i < count; i++) {
       const s1 = Math.sin(i * 12.9898) * 43758.5453;
       const s2 = Math.sin(i * 78.233 + 1.3) * 24634.6345;
@@ -37,53 +99,58 @@ function CosmicStarfield({ shared, reducedMotion }) {
       const r2 = s2 - Math.floor(s2);
       const r3 = s3 - Math.floor(s3);
 
-      arr[i * 3] = (r1 - 0.5) * 46;
-      arr[i * 3 + 1] = (r2 - 0.5) * 32;
-      arr[i * 3 + 2] = (r3 - 0.5) * 48 - 10;
+      pos[i * 3] = (r1 - 0.5) * 46;
+      pos[i * 3 + 1] = (r2 - 0.5) * 32;
+      pos[i * 3 + 2] = (r3 - 0.5) * 48 - 10;
+      s[i] = r1;
     }
-    return arr;
+    return { positions: pos, seeds: s };
   }, []);
 
-  useFrame((_, delta) => {
+  const uniforms = useMemo(
+    () => ({
+      uTravel: { value: 0 },
+      uSize: { value: 0.78 },
+      uPixelRatio: { value: typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1 },
+      uColor: { value: new Color('#7ce2ff') },
+      uOpacity: { value: 0.72 },
+    }),
+    [],
+  );
+
+  useFrame((_, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
+    const mat = matRef.current;
     const pts = pointsRef.current;
-    if (!pts) return;
+    if (!mat || !pts) return;
 
     const audio = audioEngine.getMetrics();
-    const speed = reducedMotion ? 0.15 : 0.75 + audio.bass * 2.8 + shared.current.scrollVel * 4.5;
+    const speed = reducedMotion ? 0.12 : 0.72 + audio.bass * 3.4 + shared.current.scrollVel * 6.0;
+    travelRef.current += delta * speed;
 
-    const attr = pts.geometry.attributes.position;
-    const arr = attr.array;
-    for (let i = 0; i < count; i++) {
-      const idx = i * 3 + 2;
-      arr[idx] += delta * speed;
-      if (arr[idx] > 14) {
-        arr[idx] = -34;
-      }
-    }
-    attr.needsUpdate = true;
+    mat.uniforms.uTravel.value = travelRef.current;
+    mat.uniforms.uSize.value = (shared.current.isLight ? 0.92 : 0.76) + audio.high * 0.42 + audio.bass * 0.14;
+    mat.uniforms.uColor.value.lerp(shared.current.starColor, 0.08);
+    mat.uniforms.uOpacity.value = shared.current.isLight
+      ? 0.52 + audio.overall * 0.24
+      : 0.72 + audio.overall * 0.24;
+    mat.blending = shared.current.isLight ? NormalBlending : AdditiveBlending;
 
-    pts.rotation.z += delta * (reducedMotion ? 0.005 : 0.02 + audio.high * 0.08);
-    pts.material.size = (shared.current.isLight ? 0.085 : 0.065) + audio.high * 0.06;
-    pts.material.color.lerp(shared.current.starColor, 0.08);
-    pts.material.opacity = shared.current.isLight ? 0.52 : 0.72;
+    pts.rotation.z += delta * (reducedMotion ? 0.004 : 0.015 + audio.high * 0.08);
   });
 
   return (
     <points ref={pointsRef}>
       <bufferGeometry>
-        <bufferAttribute
-          attach="attributes-position"
-          count={count}
-          array={positions}
-          itemSize={3}
-        />
+        <bufferAttribute attach="attributes-position" count={count} array={positions} itemSize={3} />
+        <bufferAttribute attach="attributes-aSeed" count={count} array={seeds} itemSize={1} />
       </bufferGeometry>
-      <pointsMaterial
-        color="#7ce2ff"
-        size={0.07}
-        sizeAttenuation
+      <shaderMaterial
+        ref={matRef}
+        vertexShader={STAR_VERT}
+        fragmentShader={STAR_FRAG}
+        uniforms={uniforms}
         transparent
-        opacity={0.72}
         depthWrite={false}
       />
     </points>
@@ -91,54 +158,45 @@ function CosmicStarfield({ shared, reducedMotion }) {
 }
 
 function AudioWaveTerrain({ shared, reducedMotion }) {
-  const meshRef = useRef(null);
-  const baseZ = useRef(null);
+  const matRef = useRef(null);
+
+  const uniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uAmp: { value: 0.34 },
+      uScroll: { value: 0 },
+      uColor: { value: new Color('#59d9ff') },
+      uOpacity: { value: 0.22 },
+    }),
+    [],
+  );
 
   useFrame(({ clock }) => {
-    const mesh = meshRef.current;
-    if (!mesh) return;
-
-    const geo = mesh.geometry;
-    const pos = geo.attributes.position;
-    if (!baseZ.current) {
-      baseZ.current = new Float32Array(pos.count);
-      for (let i = 0; i < pos.count; i++) {
-        baseZ.current[i] = pos.getZ(i);
-      }
-    }
-
-    const t = clock.elapsedTime;
+    const mat = matRef.current;
+    if (!mat) return;
     const audio = audioEngine.getMetrics();
-    const amp = reducedMotion ? 0.12 : 0.34 + audio.bass * 1.15 + audio.mid * 0.45;
-    const scrollShift = shared.current.scroll * 3.5;
+    const targetAmp = reducedMotion ? 0.12 : 0.32 + audio.bass * 1.45 + audio.mid * 0.55;
 
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const y = pos.getY(i);
-      const wave1 = Math.sin(x * 0.38 + t * 1.15 + scrollShift) * amp;
-      const wave2 = Math.cos(y * 0.42 - t * 0.85) * (amp * 0.65);
-      pos.setZ(i, baseZ.current[i] + wave1 + wave2);
-    }
-    pos.needsUpdate = true;
-
-    mesh.material.color.lerp(shared.current.primaryColor, 0.08);
-    mesh.material.opacity = shared.current.isLight
-      ? 0.22 + audio.overall * 0.16
-      : 0.22 + audio.overall * 0.18;
+    mat.uniforms.uTime.value = clock.elapsedTime;
+    mat.uniforms.uAmp.value = MathUtils.lerp(mat.uniforms.uAmp.value, targetAmp, 0.1);
+    mat.uniforms.uScroll.value = shared.current.scroll;
+    mat.uniforms.uColor.value.lerp(shared.current.primaryColor, 0.08);
+    mat.uniforms.uOpacity.value = shared.current.isLight
+      ? 0.2 + audio.overall * 0.22
+      : 0.22 + audio.overall * 0.26;
   });
 
   return (
-    <mesh
-      ref={meshRef}
-      position={[0, -4.4, -9]}
-      rotation={[-Math.PI / 2.25, 0, 0]}
-    >
-      <planeGeometry args={[38, 28, 38, 28]} />
-      <meshBasicMaterial
-        color="#59d9ff"
+    <mesh position={[0, -4.4, -9]} rotation={[-Math.PI / 2.25, 0, 0]}>
+      <planeGeometry args={[38, 28, 34, 24]} />
+      <shaderMaterial
+        ref={matRef}
+        vertexShader={WAVE_VERT}
+        fragmentShader={WAVE_FRAG}
+        uniforms={uniforms}
         wireframe
         transparent
-        opacity={0.22}
+        depthWrite={false}
       />
     </mesh>
   );
@@ -165,7 +223,8 @@ function JourneyOrb({ shared, reducedMotion }) {
     [],
   );
 
-  useFrame(({ clock }, delta) => {
+  useFrame(({ clock }, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
     const t = clock.elapsedTime;
     const audio = audioEngine.getMetrics();
     const { scroll, targetCorePos, primaryColor, secondaryColor, isLight } = shared.current;
@@ -181,21 +240,21 @@ function JourneyOrb({ shared, reducedMotion }) {
       );
       groupRef.current.position.y = MathUtils.lerp(
         groupRef.current.position.y,
-        targetCorePos[1] + scrollSwingY + (reducedMotion ? 0 : Math.sin(t * 0.8) * 0.22),
+        targetCorePos[1] + scrollSwingY + (reducedMotion ? 0 : Math.sin(t * 0.8) * 0.2),
         0.04,
       );
       groupRef.current.position.z = MathUtils.lerp(
         groupRef.current.position.z,
-        targetCorePos[2] - scroll * 2.4,
+        targetCorePos[2] - scroll * 2.2,
         0.04,
       );
 
-      const pulseScale = 1 + audio.bass * 0.26;
-      groupRef.current.scale.setScalar(MathUtils.lerp(groupRef.current.scale.x, pulseScale, 0.14));
+      const pulseScale = 1 + audio.bass * 0.24;
+      groupRef.current.scale.setScalar(MathUtils.lerp(groupRef.current.scale.x, pulseScale, 0.12));
     }
 
     if (innerRef.current) {
-      const spin = reducedMotion ? 0.08 : 0.32 + audio.mid * 1.2;
+      const spin = reducedMotion ? 0.08 : 0.28 + audio.mid * 1.05;
       innerRef.current.rotation.y += delta * spin;
       innerRef.current.rotation.x += delta * spin * 0.55;
       innerRef.current.material.color.lerp(primaryColor, 0.08);
@@ -205,14 +264,14 @@ function JourneyOrb({ shared, reducedMotion }) {
     }
 
     if (ring1Ref.current) {
-      ring1Ref.current.rotation.z += delta * (reducedMotion ? 0.1 : 0.45 + audio.bass * 0.9);
+      ring1Ref.current.rotation.z += delta * (reducedMotion ? 0.1 : 0.4 + audio.bass * 0.85);
       ring1Ref.current.rotation.x = Math.PI / 2.6 + Math.sin(t * 0.5) * 0.25;
       ring1Ref.current.material.color.lerp(primaryColor, 0.08);
       ring1Ref.current.material.opacity = isLight ? 0.28 : 0.46;
     }
 
     if (ring2Ref.current) {
-      ring2Ref.current.rotation.z -= delta * (reducedMotion ? 0.08 : 0.35 + audio.high * 1.1);
+      ring2Ref.current.rotation.z -= delta * (reducedMotion ? 0.08 : 0.32 + audio.high * 1.0);
       ring2Ref.current.rotation.y = Math.cos(t * 0.4) * 0.45;
       ring2Ref.current.material.color.lerp(secondaryColor, 0.08);
       ring2Ref.current.material.opacity = isLight ? 0.24 : 0.38;
@@ -221,43 +280,40 @@ function JourneyOrb({ shared, reducedMotion }) {
     if (shardsRef.current) {
       shardsRef.current.children.forEach((child, idx) => {
         const s = shardOffsets[idx];
-        const a = s.angle + t * s.speed * (reducedMotion ? 0.2 : 1 + audio.mid * 0.6);
+        const a = s.angle + t * s.speed * (reducedMotion ? 0.2 : 1 + audio.mid * 0.5);
         child.position.set(
           Math.cos(a) * s.radius,
-          s.yOffset + Math.sin(t * 1.5 + idx) * 0.2,
+          s.yOffset + Math.sin(t * 1.4 + idx) * 0.18,
           Math.sin(a) * s.radius,
         );
-        child.rotation.x += delta * 0.9;
-        child.rotation.y += delta * 1.1;
+        child.rotation.x += delta * 0.85;
+        child.rotation.y += delta * 1.05;
         child.material.color.lerp(idx % 2 === 0 ? primaryColor : secondaryColor, 0.08);
       });
     }
   });
 
   return (
-    <group ref={groupRef} position={[-3.4, 0.3, -5.8]}>
+    <group ref={groupRef} position={[-5.6, -1.3, -9.2]}>
       <mesh ref={innerRef}>
         <icosahedronGeometry args={[1.05, 1]} />
         <meshStandardMaterial
           color="#59d9ff"
           emissive="#59d9ff"
-          emissiveIntensity={0.65}
+          emissiveIntensity={0.5}
           wireframe
           transparent
-          opacity={0.78}
+          opacity={0.56}
         />
       </mesh>
-
       <mesh ref={ring1Ref}>
-        <torusGeometry args={[1.65, 0.018, 12, 96]} />
-        <meshBasicMaterial color="#59d9ff" transparent opacity={0.65} />
+        <torusGeometry args={[1.65, 0.018, 10, 72]} />
+        <meshBasicMaterial color="#59d9ff" transparent opacity={0.46} />
       </mesh>
-
       <mesh ref={ring2Ref}>
-        <torusGeometry args={[2.05, 0.014, 12, 96]} />
-        <meshBasicMaterial color="#73e295" transparent opacity={0.5} />
+        <torusGeometry args={[2.05, 0.014, 10, 72]} />
+        <meshBasicMaterial color="#73e295" transparent opacity={0.38} />
       </mesh>
-
       <group ref={shardsRef}>
         {shardOffsets.map((_, idx) => (
           <mesh key={idx}>
@@ -265,7 +321,7 @@ function JourneyOrb({ shared, reducedMotion }) {
             <meshBasicMaterial
               color={idx % 2 === 0 ? '#59d9ff' : '#73e295'}
               transparent
-              opacity={0.8}
+              opacity={0.78}
             />
           </mesh>
         ))}
@@ -276,7 +332,7 @@ function JourneyOrb({ shared, reducedMotion }) {
 
 function SceneRig({ pathname, reducedMotion }) {
   const pointer = useRef({ x: 0, y: 0 });
-  const prevScroll = useRef(0);
+  const scrollTarget = useRef({ rawY: 0, maxScroll: 1, prev: 0 });
 
   const shared = useRef({
     scroll: 0,
@@ -285,7 +341,7 @@ function SceneRig({ pathname, reducedMotion }) {
     primaryColor: new Color('#59d9ff'),
     secondaryColor: new Color('#73e295'),
     starColor: new Color('#7ce2ff'),
-    targetCorePos: [-3.4, 0.3, -5.8],
+    targetCorePos: [-5.6, -1.3, -9.2],
   });
 
   useEffect(() => {
@@ -307,35 +363,56 @@ function SceneRig({ pathname, reducedMotion }) {
   }, [pathname]);
 
   useEffect(() => {
+    const measureScroll = () => {
+      scrollTarget.current.maxScroll = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight,
+      );
+      scrollTarget.current.rawY = window.scrollY;
+    };
+    const onScroll = () => {
+      scrollTarget.current.rawY = window.scrollY;
+    };
     const onPointerMove = (e) => {
       pointer.current.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.current.y = (e.clientY / window.innerHeight) * 2 - 1;
     };
 
+    measureScroll();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measureScroll) : null;
+    ro?.observe(document.body);
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', measureScroll, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
-    return () => window.removeEventListener('pointermove', onPointerMove);
-  }, []);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', measureScroll);
+      window.removeEventListener('pointermove', onPointerMove);
+    };
+  }, [pathname]);
 
   useFrame((state) => {
-    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    const currentScroll = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-    const vel = Math.abs(currentScroll - prevScroll.current);
-    prevScroll.current = currentScroll;
+    const st = scrollTarget.current;
+    const currentScroll = Math.min(1, Math.max(0, st.rawY / st.maxScroll));
+    const vel = Math.abs(currentScroll - st.prev);
+    st.prev = currentScroll;
 
     shared.current.scroll = MathUtils.lerp(shared.current.scroll, currentScroll, 0.08);
-    shared.current.scrollVel = MathUtils.lerp(shared.current.scrollVel, vel, 0.14);
+    shared.current.scrollVel = MathUtils.lerp(shared.current.scrollVel, vel, 0.12);
 
     const audio = audioEngine.getMetrics();
-    const parallaxScale = reducedMotion ? 0.12 : 0.65;
+    const parallaxScale = reducedMotion ? 0.12 : 0.6;
     const targetX = pointer.current.x * parallaxScale;
-    const targetY = -pointer.current.y * (parallaxScale * 0.55) - shared.current.scroll * 1.35;
-    const targetZ = 5.4 - shared.current.scroll * 2.2 - audio.bass * 0.35;
+    const targetY = -pointer.current.y * (parallaxScale * 0.5) - shared.current.scroll * 1.3;
+    const targetZ = 5.4 - shared.current.scroll * 2.1 - audio.bass * 0.3;
 
     const cam = state.camera;
     cam.position.x = MathUtils.lerp(cam.position.x, targetX, 0.06);
     cam.position.y = MathUtils.lerp(cam.position.y, targetY, 0.06);
     cam.position.z = MathUtils.lerp(cam.position.z, targetZ, 0.06);
-    cam.lookAt(0, -shared.current.scroll * 0.9, -6);
+    cam.lookAt(0, -shared.current.scroll * 0.85, -6);
   });
 
   return (
@@ -361,9 +438,9 @@ export default function Scene3D() {
       <ErrorBoundary>
         <Suspense fallback={null}>
           <Canvas
-            dpr={[1, 1.75]}
+            dpr={[1, 1.5]}
             camera={{ position: [0, 0, 5.4], fov: 50, near: 0.1, far: 80 }}
-            gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+            gl={{ antialias: false, alpha: true, powerPreference: 'high-performance' }}
           >
             <SceneRig pathname={pathname} reducedMotion={reducedMotion} />
           </Canvas>

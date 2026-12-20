@@ -4,7 +4,7 @@ import { projects } from '../data/projects';
 import Card3D from '../components/Card3D';
 import Reveal3D from '../components/Reveal3D';
 
-const FILTERS = ['All', 'AI & Spatial', 'Compilers', 'Full-Stack MERN'];
+const FILTERS = ['All', 'AI & Real-Time', 'Compilers', 'Full-Stack MERN'];
 
 const TONE_GLOW = {
   emerald: 'rgba(115, 226, 149, 0.25)',
@@ -15,7 +15,7 @@ const TONE_GLOW = {
 
 function matchesFilter(project, filter) {
   if (filter === 'All') return true;
-  if (filter === 'AI & Spatial') return project.title.includes('DHARA');
+  if (filter === 'AI & Real-Time') return project.title.includes('DHARA');
   if (filter === 'Compilers') return project.title.includes('ChillLang');
   if (filter === 'Full-Stack MERN') {
     return (

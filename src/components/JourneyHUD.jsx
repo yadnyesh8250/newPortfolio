@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 
 const CHAPTERS = [
@@ -11,34 +11,73 @@ const CHAPTERS = [
 
 export default function JourneyHUD() {
   const { pathname } = useLocation();
-  const [progress, setProgress] = useState(0);
   const [activeId, setActiveId] = useState('home');
+  const topBarRef = useRef(null);
+  const trackBarRef = useRef(null);
+  const activeRef = useRef('home');
 
   useEffect(() => {
-    const onScroll = () => {
-      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      const pct = Math.min(100, Math.max(0, (window.scrollY / max) * 100));
-      setProgress(pct);
+    let rafId = 0;
+    let maxScroll = 1;
+    let chapterOffsets = [];
 
+    const measure = () => {
+      maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       if (pathname === '/') {
-        const triggerY = window.scrollY + window.innerHeight * 0.36;
-        let current = CHAPTERS[0].id;
-        for (const ch of CHAPTERS) {
+        chapterOffsets = CHAPTERS.map((ch) => {
           const el = document.getElementById(ch.id);
-          if (el && el.offsetTop <= triggerY) {
-            current = ch.id;
-          }
-        }
-        setActiveId(current);
+          return { id: ch.id, top: el ? el.offsetTop : 0 };
+        });
+      } else {
+        chapterOffsets = [];
       }
     };
 
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
+    const update = () => {
+      rafId = 0;
+      const pct = Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100));
+      if (topBarRef.current) topBarRef.current.style.width = `${pct.toFixed(2)}%`;
+      if (trackBarRef.current) trackBarRef.current.style.height = `${pct.toFixed(2)}%`;
+
+      if (chapterOffsets.length > 0) {
+        const triggerY = window.scrollY + window.innerHeight * 0.36;
+        let current = chapterOffsets[0].id;
+        for (const ch of chapterOffsets) {
+          if (ch.top <= triggerY) current = ch.id;
+        }
+        if (current !== activeRef.current) {
+          activeRef.current = current;
+          setActiveId(current);
+        }
+      }
+    };
+
+    const schedule = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(update);
+    };
+
+    measure();
+    update();
+
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {
+      measure();
+      schedule();
+    }) : null;
+    ro?.observe(document.body);
+
+    const onResize = () => {
+      measure();
+      schedule();
+    };
+
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      ro?.disconnect();
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', onResize);
     };
   }, [pathname]);
 
@@ -52,13 +91,13 @@ export default function JourneyHUD() {
   return (
     <>
       <div className="journey-progress-bar" aria-hidden="true">
-        <span style={{ width: `${progress}%` }} />
+        <span ref={topBarRef} style={{ width: '0%' }} />
       </div>
 
       {pathname === '/' && (
         <nav className="journey-rail" aria-label="User Journey Chapters">
           <div className="journey-track" aria-hidden="true">
-            <i style={{ height: `${progress}%` }} />
+            <i ref={trackBarRef} style={{ height: '0%' }} />
           </div>
           {CHAPTERS.map((ch) => {
             const isActive = activeId === ch.id;

@@ -6,17 +6,17 @@ import ErrorBoundary from './ErrorBoundary';
 import { audioEngine } from '../audio/audioEngine';
 
 const DARK_NODES = [
-  { id: 'Foundations', color: '#59d9ff', pos: [-1.45, 0.72, 0.65] },
-  { id: 'Languages', color: '#73e295', pos: [1.45, 0.68, 0.55] },
-  { id: 'AI / ML', color: '#9a7bff', pos: [-1.25, -0.78, -0.55] },
-  { id: 'Tools', color: '#ff9a42', pos: [1.35, -0.72, -0.65] },
+  { id: 'System Design', color: '#59d9ff', textOnFill: '#041218', pos: [-1.5, 0.72, 0.65] },
+  { id: 'Frontend & UI', color: '#73e295', textOnFill: '#04170d', pos: [1.5, 0.68, 0.55] },
+  { id: 'AI / ML', color: '#9a7bff', textOnFill: '#0e0724', pos: [-1.3, -0.78, -0.55] },
+  { id: 'Backend & Tools', color: '#ff9a42', textOnFill: '#1a0d02', pos: [1.4, -0.72, -0.65] },
 ];
 
 const LIGHT_NODES = [
-  { id: 'Foundations', color: '#0284c7', pos: [-1.45, 0.72, 0.65] },
-  { id: 'Languages', color: '#059669', pos: [1.45, 0.68, 0.55] },
-  { id: 'AI / ML', color: '#6d28d9', pos: [-1.25, -0.78, -0.55] },
-  { id: 'Tools', color: '#d97706', pos: [1.35, -0.72, -0.65] },
+  { id: 'System Design', color: '#0284c7', textOnFill: '#ffffff', pos: [-1.5, 0.72, 0.65] },
+  { id: 'Frontend & UI', color: '#059669', textOnFill: '#ffffff', pos: [1.5, 0.68, 0.55] },
+  { id: 'AI / ML', color: '#6d28d9', textOnFill: '#ffffff', pos: [-1.3, -0.78, -0.55] },
+  { id: 'Backend & Tools', color: '#d97706', textOnFill: '#ffffff', pos: [1.4, -0.72, -0.65] },
 ];
 
 function ConstellationScene({ activeGroup, onSelectGroup, isLight }) {
@@ -39,9 +39,10 @@ function ConstellationScene({ activeGroup, onSelectGroup, isLight }) {
     });
   }, []);
 
-  useFrame((_, delta) => {
+  useFrame((_, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
     const audio = audioEngine.getMetrics();
-    if (clusterRef.current) {
+    if (clusterRef.current && !hovered) {
       clusterRef.current.rotation.y += delta * (0.18 + audio.mid * 0.6);
     }
     if (coreRef.current) {
@@ -114,11 +115,16 @@ function ConstellationScene({ activeGroup, onSelectGroup, isLight }) {
                     metalness={0.28}
                   />
                 </mesh>
-                <Html center distanceFactor={8} position={[0, -0.52, 0]}>
+                <Html center distanceFactor={8} position={[0, -0.52, 0]} zIndexRange={[1, 10]}>
                   <button
                     type="button"
                     className={`skill-node-pill ${isActive ? 'active' : ''}`}
-                    style={{ '--node-color': node.color }}
+                    style={{
+                      '--node-color': node.color,
+                      '--node-text-active': node.textOnFill,
+                    }}
+                    onMouseEnter={() => setHovered(node.id)}
+                    onMouseLeave={() => setHovered(null)}
                     onClick={() => onSelectGroup(node.id)}
                   >
                     {node.id}
@@ -153,10 +159,10 @@ export default function SkillConstellation3D({ activeGroup, onSelectGroup }) {
 
   return (
     <div className="skill-constellation-wrap">
-      <div className="skill-constellation-hint">Drag to orbit · Click any 3D node to filter</div>
+      <div className="skill-constellation-hint">Drag to orbit · Hover to pause · Click any node to filter</div>
       <ErrorBoundary>
         <Suspense fallback={<div className="skill-constellation-fallback" />}>
-          <Canvas dpr={[1, 1.75]} camera={{ position: [0, 0.2, 5.4], fov: 44 }} gl={{ alpha: true, antialias: true }}>
+          <Canvas dpr={[1, 1.5]} camera={{ position: [0, 0.2, 5.4], fov: 44 }} gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}>
             <ConstellationScene activeGroup={activeGroup} onSelectGroup={onSelectGroup} isLight={isLight} />
           </Canvas>
         </Suspense>

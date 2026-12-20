@@ -6,43 +6,89 @@ const SkillConstellation3D = lazy(() => import('../components/SkillConstellation
 
 const groups = [
   {
-    name: 'Foundations',
-    title: 'Programming Foundations',
-    text: 'Core concepts that underpin everything - applied across problem-solving, development, and system design.',
+    name: 'System Design',
+    title: 'System Design & Foundations',
+    tone: 'cyan',
+    text: 'Core engineering fundamentals behind scalable APIs, reliable data modeling, compilers, and maintainable architectures.',
     skills: [
-      'Object-Oriented Programming',
+      'System Design',
+      'Database Design',
+      'DBMS & Indexing',
+      'SQL Normalization',
+      'REST Architecture',
+      'API Failover Design',
+      'Caching (Redis)',
       'Data Structures',
       'Algorithms',
+      'OOP',
+      'Compiler Design (LALR/AST)',
       'Complexity Analysis',
-      'Linear Algebra',
-      'Probability & Statistics',
-      'Numerical Methods',
-      'Computer Organization',
     ],
     glow: 'rgba(89, 217, 255, 0.25)',
   },
   {
-    name: 'Languages',
-    title: 'Languages',
-    text: 'Daily drivers and research tools for shipping products, notebooks, services, and automation.',
-    skills: ['Python', 'JavaScript', 'TypeScript', 'SQL', 'C++', 'Java', 'Bash', 'HTML/CSS'],
+    name: 'Frontend & UI',
+    title: 'Frontend & UI Engineering',
+    tone: 'green',
+    text: 'Responsive, accessible, component-driven interfaces with crisp dark/light theme parity and smooth user flows.',
+    skills: [
+      'React 19',
+      'Next.js',
+      'JavaScript (ES2024)',
+      'TypeScript',
+      'Tailwind CSS',
+      'HTML5 / CSS3',
+      'State Management',
+      'Responsive Design',
+      'MapLibre GL JS',
+      'GeoJSON',
+      'UI / UX Craft',
+    ],
     glow: 'rgba(115, 226, 149, 0.25)',
   },
   {
-    name: 'AI / ML',
-    title: 'AI / ML Systems',
-    text: 'Applied model work, agent workflows, retrieval, and inference-focused product features.',
-    skills: ['LangChain', 'LangGraph', 'Groq', 'XGBoost', 'LSTM', 'Transformers', 'RAG', 'pgvector'],
-    glow: 'rgba(154, 123, 255, 0.25)',
-  },
-  {
-    name: 'Tools',
-    title: 'Tools & Platforms',
-    text: 'Infrastructure and product platforms for low-cost, production-minded deployments.',
-    skills: ['React', 'Next.js', 'Three.js', 'FastAPI', 'Node.js', 'Docker', 'Supabase', 'Redis', 'GitHub Actions'],
+    name: 'Backend & Tools',
+    title: 'Backend, Databases & Tooling',
+    tone: 'amber',
+    text: 'APIs, authentication pipelines, relational/NoSQL databases, and deployment workflows backing full-stack products.',
+    skills: [
+      'Node.js',
+      'Express.js',
+      'FastAPI',
+      'Python',
+      'MongoDB',
+      'PostgreSQL',
+      'Supabase',
+      'JWT Auth',
+      'Docker',
+      'Git & GitHub',
+      'GitHub Actions',
+      'Vercel',
+    ],
     glow: 'rgba(255, 154, 66, 0.25)',
   },
+  {
+    name: 'AI / ML',
+    title: 'AI / ML & Applied Systems',
+    tone: 'violet',
+    text: 'Applied model work, agent workflows, retrieval pipelines, and intelligent copilot features integrated into real apps.',
+    skills: [
+      'LangChain',
+      'LangGraph',
+      'RAG',
+      'pgvector',
+      'Groq',
+      'XGBoost',
+      'LSTM',
+      'Transformers',
+      'AI Policy Copilots',
+      'Prompt Engineering',
+    ],
+    glow: 'rgba(154, 123, 255, 0.25)',
+  },
 ];
+
+const totalSkills = groups.reduce((sum, group) => sum + group.skills.length, 0);
 
 export default function Skills() {
   const [activeGroup, setActiveGroup] = useState('All');
@@ -57,31 +103,36 @@ export default function Skills() {
   return (
     <div className="clone-page subpage forge-page">
       <header className="subpage-hero tall">
-        <span className="chapter-tag">INTERACTIVE 3D SKILL GALAXY</span>
+        <span className="chapter-tag">SKILLS &amp; ARCHITECTURE</span>
         <p>Expertise</p>
-        <h1>Technical Expertise</h1>
+        <h1>The Forge</h1>
+        <div className="forge-summary-row">
+          <span>{groups.length} Domains</span>
+          <span>{totalSkills} Skills</span>
+          <span>Full-Stack · System Design · DB · AI</span>
+        </div>
       </header>
 
       <Suspense fallback={<div className="skill-constellation-fallback" />}>
         <SkillConstellation3D activeGroup={activeGroup} onSelectGroup={handleSelect} />
       </Suspense>
 
-      <div className="skill-tabs">
+      <div className="skill-tabs" role="tablist" aria-label="Filter skill domains">
         <button
           type="button"
           className={activeGroup === 'All' ? 'active' : ''}
           onClick={() => setActiveGroup('All')}
         >
-          All
+          All ({totalSkills})
         </button>
         {groups.map((group) => (
           <button
             type="button"
-            className={activeGroup === group.name ? 'active' : ''}
+            className={`${group.tone} ${activeGroup === group.name ? 'active' : ''}`}
             onClick={() => handleSelect(group.name)}
             key={group.name}
           >
-            {group.name}
+            {group.name} ({group.skills.length})
           </button>
         ))}
       </div>
@@ -89,13 +140,17 @@ export default function Skills() {
       <div className="skill-panels">
         {visibleGroups.map((group, idx) => (
           <Reveal3D key={group.name} delay={idx * 70}>
-            <Card3D glowColor={group.glow} className="skill-panel">
-              <div>
-                <i />
-                <h2>{group.title}</h2>
-                <p>{group.text}</p>
+            <Card3D glowColor={group.glow} className={`skill-panel ${group.tone}`}>
+              <div className="skill-panel-head">
+                <div className="skill-panel-title-wrap">
+                  <span className="skill-panel-dot" aria-hidden="true" />
+                  <div>
+                    <h2>{group.title}</h2>
+                    <p>{group.text}</p>
+                  </div>
+                </div>
+                <span className="skill-count-pill">{group.skills.length} skills</span>
               </div>
-              <span>{group.skills.length} skills</span>
               <div className="skill-list">
                 {group.skills.map((skill) => (
                   <b key={skill}>{skill}</b>
